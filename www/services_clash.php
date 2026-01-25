@@ -3,32 +3,32 @@ require_once("guiconfig.inc");
 include("head.inc");
 include("fbegin.inc");
 
-// 配置文件路径
+// Путь к файлу конфигурации
 $config_file = "/usr/local/etc/clash/config.yaml";
 $log_file = "/var/log/clash.log";
 
-// 初始化消息变量
+// Инициализировать переменные сообщения
 $message = "";
 
-// 执行命令的通用函数
+// Общие функции для выполнения команд
 function execCommand($command) {
     exec($command, $output, $return_var);
     return [$output, $return_var];
 }
 
-// 获取开机自启状态
+// Получить статус загрузки
 function getAutostartStatus() {
     return trim(shell_exec("sysrc -n clash_enable")) === "YES" ? "YES" : "NO";
 }
 
-// 处理服务操作
+// Выполнение сервисных операций
 function handleServiceAction($action) {
     $allowedActions = ['start', 'stop', 'restart'];
     if (!in_array($action, $allowedActions)) {
-        return "无效的操作！";
+        return "Неверная операция!";
     }
     
-    // 重启时清空日志
+    // Очистить журналы при перезагрузке
     if (in_array($action, ['restart'])) {
         file_put_contents("/var/log/clash.log", "");
     }
@@ -36,9 +36,9 @@ function handleServiceAction($action) {
     list($output, $return_var) = execCommand("service clash " . escapeshellarg($action));
 
     $messages = [
-        'start' => ["clash服务启动成功！", "clash服务启动失败！"],
-        'stop' => ["clash服务已停止！", "clash服务停止失败！"],
-        'restart' => ["clash服务重启成功！", "clash服务重启失败！"]
+        'start' => ["Clash Запущен", "Clash Не запущен"],
+        'stop' => ["clash Остановлен！", "clash Остановка службы не удалась！"],
+        'restart' => ["clash Служба успешно перезапущена！", "clash Перезапуск службы не удался！"]
     ];
     return $return_var === 0 ? $messages[$action][0] : $messages[$action][1];
 }
@@ -46,17 +46,17 @@ function handleServiceAction($action) {
 // 保存配置文件
 function saveConfig($file, $content) {
     if (!is_writable($file)) {
-        return "配置保存失败，请确保文件可写。";
+        return "Не удалось сохранить конфигурацию. Убедитесь, что файл доступен для записи.";
     }
 
     if (empty(trim($content))) {
-        return "配置内容不能为空！";
+        return "Содержимое конфигурации не может быть пустым.！";
     }
 
-    return file_put_contents($file, $content) !== false ? "配置保存成功！" : "配置保存失败！";
+    return file_put_contents($file, $content) !== false ? "Конфигурация успешно сохранена！" : "Не удалось сохранить конфигурацию！";
 }
 
-// 处理表单提交
+// Обработка отправки формы
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = filter_input(INPUT_POST, 'action', FILTER_SANITIZE_STRING);
 
@@ -75,10 +75,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // 读取配置文件内容
-$config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents($config_file)) : "配置文件未找到！";
+$config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents($config_file)) : "Файл конфигурации не найден！";
 ?>
 
-<!-- 页面表单显示 -->
+<!--Отображение формы страницы -->
 <div>
     <?php if (!empty($message)): ?>
     <div class="alert alert-info">
@@ -89,20 +89,20 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
 <section class="page-content-main">
     <div class="container-fluid">
         <div class="row">
-            <!-- 状态显示 -->
+            <!-- отображение статуса -->
             <section class="col-xs-12">
                 <div class="content-box tab-content table-responsive __mb">
                     <table class="table table-striped">
                         <tbody>
                             <tr>
                                 <td>
-                                    <strong>服务状态</strong>
+                                    <strong>Статус услуги</strong>
                                 </td>
                             </tr>
                             <tr>
                                 <td>
                                     <form id="clash-status" class="alert alert-secondary">
-                                        <i class="fa fa-circle-notch fa-spin"></i> 检查中...
+                                        <i class="fa fa-circle-notch fa-spin"></i> Под проверкой...
                                     </form>
                                 </td>
                             </tr>
@@ -110,27 +110,27 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                     </table>
                 </div>
             </section>
-            <!-- 服务控制 -->
+            <!-- Сервисный контроль -->
             <section class="col-xs-12">
                 <div class="content-box tab-content table-responsive __mb">
                     <table class="table table-striped">
                         <tbody>
                             <tr>
                                 <td>
-                                    <strong>服务控制</strong>
+                                    <strong>Сервисный контроль</strong>
                                 </td>
                             </tr>
                             <tr>
                                 <td>
                                     <form method="post" class="form-inline">
                                         <button type="submit" name="action" value="start" class="btn btn-success">
-                                            <i class="fa fa-play"></i> 启动
+                                            <i class="fa fa-play"></i> запуск
                                         </button>
                                         <button type="submit" name="action" value="stop" class="btn btn-danger">
-                                            <i class="fa fa-stop"></i> 停止
+                                            <i class="fa fa-stop"></i> остановка
                                         </button>
                                         <button type="submit" name="action" value="restart" class="btn btn-warning">
-                                            <i class="fa fa-refresh"></i> 重启
+                                            <i class="fa fa-refresh"></i> перезапуск
                                         </button>
                                     </form>
                                 </td>
@@ -139,14 +139,14 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                     </table>
                 </div>
             </section>
-            <!-- 配置管理 -->
+            <!--Управление конфигурацией -->
             <section class="col-xs-12">
                 <div class="content-box tab-content table-responsive __mb">
                     <table class="table table-striped">
                         <tbody>
                             <tr>
                                 <td>
-                                    <strong>配置管理</strong>
+                                    <strong>Управление конфигурацией</strong>
                                 </td>
                             </tr>
                             <tr>
@@ -156,7 +156,7 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                                             class="form-control"><?= $config_content; ?></textarea>
                                         <br>
                                         <button type="submit" name="action" value="save_config" class="btn btn-danger">
-                                            <i class="fa fa-save"></i> 保存配置
+                                            <i class="fa fa-save"></i> Сохранить конфигурацию
                                         </button>
                                     </form>
                                 </td>
@@ -165,14 +165,14 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                     </table>
                 </div>
             </section>
-            <!-- 日志查看 -->
+            <!-- Журнал LOG -->
             <section class="col-xs-12">
                 <div class="content-box tab-content table-responsive __mb">
                     <table class="table table-striped">
                         <tbody>
                             <tr>
                                 <td>
-                                    <strong>日志查看</strong>
+                                    <strong>Просмотр журнала</strong>
                                 </td>
                             </tr>
                             <tr>
@@ -191,29 +191,29 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
 </section>
 
 <script>
-// 检查服务状态
+// Проверить статус услуги
 function checkclashStatus() {
     fetch('/status_clash.php', { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             const statusElement = document.getElementById('clash-status');
             if (data.status === "running") {
-                statusElement.innerHTML = '<i class="fa fa-check-circle text-success"></i> clash正在运行';
+                statusElement.innerHTML = '<i class="fa fa-check-circle text-success"></i> clash Run';
                 statusElement.className = "alert alert-success";
             } else {
-                statusElement.innerHTML = '<i class="fa fa-times-circle text-danger"></i> clash已停止';
+                statusElement.innerHTML = '<i class="fa fa-times-circle text-danger"></i> clash Stop';
                 statusElement.className = "alert alert-danger";
             }
         })
         .catch(error => {
-            console.error("状态检查失败:", error.message);
+            console.error("Проверка статуса не удалась:", error.message);
             const statusElement = document.getElementById('clash-status');
-            statusElement.innerHTML = '<i class="fa fa-times-circle text-danger"></i> 状态检查失败';
+            statusElement.innerHTML = '<i class="fa fa-times-circle text-danger"></i> Проверка статуса не удалась';
             statusElement.className = "alert alert-danger";
         });
 }
 
-// 刷新日志
+// Обновить журнал
 function refreshLogs() {
     fetch('/status_clash_logs.php', { cache: 'no-store' })
         .then(response => response.text())
@@ -223,9 +223,9 @@ function refreshLogs() {
             logViewer.scrollTop = logViewer.scrollHeight;
         })
         .catch(error => {
-            console.error("日志刷新失败:", error.message);
+            console.error("Обновление журнала не удалось:", error.message);
             const logViewer = document.getElementById('log-viewer');
-            logViewer.value += "\n[错误] 无法加载日志，请检查网络或服务器状态。\n";
+            logViewer.value += "\n[ошибка] Невозможно загрузить журналы. Проверьте состояние сети или сервера.。\n";
             logViewer.scrollTop = logViewer.scrollHeight;
         });
 }

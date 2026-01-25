@@ -1,6 +1,6 @@
 #!/bin/bash
 echo -e ''
-echo -e "\033[32m========Clash for OPNsense 代理全家桶一键安装脚本=========\033[0m"
+echo -e "\033[32m========Clash for OPNsense Скрипт установки всего пакета прокси-серверов в один клик=========\033[0m"
 echo -e ''
 
 # 定义颜色变量
@@ -31,57 +31,55 @@ log() {
     echo -e "${color}${message}${RESET}"
 }
 
-# 创建目录
-log "$YELLOW" "创建目录..."
-mkdir -p "$CONF_DIR/clash" "$CONF_DIR/mosdns" || log "$RED" "目录创建失败！"
+# Создать каталог
+log "$YELLOW" "Создать каталог..."
+mkdir -p "$CONF_DIR/clash" || log "$RED" "Создание каталога не удалось！"
 
-# 复制文件
-log "$YELLOW" "复制文件..."
-log "$YELLOW" "生成菜单..."
-log "$YELLOW" "生成服务..."
-log "$YELLOW" "添加权限..."
+# Копировать файлы
+log "$YELLOW" "Копирование файлов..."
+log "$YELLOW" "Создать меню..."
+log "$YELLOW" "Служба сборки..."
+log "$YELLOW" "Добавить разрешения..."
 chmod +x ./bin/* ./rc.d/*
-cp -f bin/* "$BIN_DIR/" || log "$RED" "bin 文件复制失败！"
-cp -f www/* "$WWW_DIR/" || log "$RED" "www 文件复制失败！"
-cp -f rc.d/* "$RC_DIR/" || log "$RED" "rc.d 文件复制失败！"
-cp -f rc.conf/* "$RC_CONF/" || log "$RED" "rc.conf 文件复制失败！"
-cp -f plugins/* "$PLUGINS/" || log "$RED" "plugins 文件复制失败！"
-cp -f actions/* "$ACTIONS/" || log "$RED" "actions 文件复制失败！"
-cp -R -f menu/* "$MENU_DIR/" || log "$RED" "menu 文件复制失败！"
-cp -R -f conf/* "$CONF_DIR/clash/" || log "$RED" "conf 文件复制失败！"
-cp -R -f mosdns/* "$CONF_DIR/mosdns/" || log "$RED" "mosdns 文件复制失败！"
+cp -f bin/* "$BIN_DIR/" || log "$RED" "bin Копирование файла не удалось！"
+cp -f www/* "$WWW_DIR/" || log "$RED" "www Копирование файла не удалось！"
+cp -f rc.d/* "$RC_DIR/" || log "$RED" "rc.d Копирование файла не удалось！"
+cp -f rc.conf/* "$RC_CONF/" || log "$RED" "rc.conf Копирование файла не удалось！"
+cp -f plugins/* "$PLUGINS/" || log "$RED" "plugins Копирование файла не удалось！"
+cp -f actions/* "$ACTIONS/" || log "$RED" "actions Копирование файла не удалось！"
+cp -R -f menu/* "$MENU_DIR/" || log "$RED" "menu Копирование файла не удалось！"
+cp -R -f conf/* "$CONF_DIR/clash/" || log "$RED" "conf Копирование файла не удалось！"
 
 # 新建订阅程序
-log "$YELLOW" "添加订阅..."
+log "$YELLOW" "Добавить подписку..."
 cat>/usr/bin/sub<<EOF
 # 启动clash订阅程序
 bash /usr/local/etc/clash/sub/sub.sh
 EOF
 chmod +x /usr/bin/sub
 
-# 安装bash
-log "$GREEN" "安装bash..."
+# Установка bash
+log "$GREEN" "Установка bash..."
 if ! pkg info -q bash > /dev/null 2>&1; then
   pkg install -y bash > /dev/null 2>&1
 fi
 
-# 启动Tun接口
-log "$YELLOW" "启动clash..."
+# Запуск Tun интерфейса
+log "$YELLOW" "запуск clash..."
 service clash restart > /dev/null 2>&1
-service mosdns restart > /dev/null 2>&1
 echo ""
 
-# 备份配置文件
+# Резервное копирование файлов конфигурации
 cp "$CONFIG_FILE" "$BACKUP_FILE" || {
-  echo "配置备份失败，终止操作！"
+  echo "Резервное копирование конфигурации не удалось, операция прервана.！"
   echo ""
   exit 1
 }
 
-# 添加tun接口
-log "$YELLOW" "添加 tun_3000 接口..."
+# Добавить интерфейс настройки TUN
+log "$YELLOW" "добавить tun_3000 интерфейс..."
 if grep -q "<if>tun_3000</if>" "$CONFIG_FILE"; then
-  log "$CYAN" "存在同名接口，忽略"
+  log "$CYAN" "Если интерфейс с таким же именем уже существует, проигнорируйте его."
 else
   awk '
   BEGIN { inserted = 0 }
@@ -97,14 +95,14 @@ else
     }
   }
   ' "$CONFIG_FILE" > "$TMP_FILE" && mv "$TMP_FILE" "$CONFIG_FILE"
-  echo "接口添加完成"
+  echo "Добавление интерфейса завершено"
 fi
 echo ""
 
-# 添加防火墙规则（允许TUN子网互访问）
-log "$YELLOW" "添加防火墙规则..."
+# Добавить правила брандмауэра（Разрешите подсетям TUN взаимодействовать друг с другом.）
+log "$YELLOW" "Добавить правила брандмауэра..."
 if grep -q "c0398153-597b-403b-9069-734734b46497" "$CONFIG_FILE"; then
-  log "$CYAN" "存在同名规则，忽略"
+  log "$CYAN" "Если существует правило, запрещающее дублирование имен, игнорируйте его."
 else
   awk '
   /<filter>/ {
@@ -127,13 +125,13 @@ else
   }
   { print }
   ' "$CONFIG_FILE" > "$TMP_FILE" && mv "$TMP_FILE" "$CONFIG_FILE"
-  echo "规则添加完成"
+  echo "Добавление правила завершено"
 fi
   echo ""
 
-# 更改Unbound端口为 5355
+# Измените порт Unbound на 5355
 sleep 1
-log "$YELLOW" "更改Unbound端口..."
+log "$YELLOW" "Изменить несвязанный порт..."
 
 PORT_OK=$(awk '
 BEGIN {
@@ -157,7 +155,7 @@ BEGIN {
 ' "$CONFIG_FILE")
 
 if [ "$PORT_OK" = "yes" ]; then
-  echo "端口已经为5355，跳过"
+  echo "Порт уже равен 5355, пропустите этот шаг."
 else
   awk '
   BEGIN {
@@ -202,32 +200,32 @@ else
 
   if [ -s "$TMP_FILE" ]; then
     mv "$TMP_FILE" "$CONFIG_FILE"
-    echo "端口已设置为5355"
+    echo "Порт настроен на 5355"
   else
-    log "$RED" "修改失败，请检查配置文件"
+    log "$RED" "Внесение изменений не удалось, пожалуйста, проверьте файл конфигурации."
   fi
 fi
 echo ""
 
-# 删除菜单缓存
+# Удалить кеш меню
 rm -f /var/lib/php/tmp/opnsense_menu_cache.xml
 rm -f /var/lib/php/tmp/opnsense_acl_cache.json
 
-# 重新载入configd
-log "$YELLOW" "重新载入configd..."
+# перезагрузить configd
+log "$YELLOW" "перезагрузить configd..."
 service configd restart > /dev/null 2>&1
 echo ""
 
-# 重启 Unbound DNS 服务
-log "$YELLOW" "重启Unbound DNS..."
+# Перезапуск Unbound DNS 
+log "$YELLOW" "Перезапуск Unbound DNS..."
 configctl unbound restart > /dev/null 2>&1
 echo ""
 
-# 重新载入防火墙规则
-log "$YELLOW" "重新加载防火墙规则..."
+# Перезагрузить правила брандмауэра
+log "$YELLOW" "Перезагрузить правила брандмауэра..."
 configctl filter reload > /dev/null 2>&1
 echo ""
 
-# 完成提示
-log "$GREEN" "安装完毕，请导航到VPN > Proxy Suite 进行配置。配置过程请参考配置教程。"
+# Подсказка о завершении
+log "$GREEN" "Установка завершена, пожалуйста, перейдите по ссылке. VPN > Proxy Suite. Настройте систему. Для получения подробной информации о процессе настройки обратитесь к руководству по настройке."
 echo ""
