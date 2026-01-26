@@ -30,7 +30,7 @@
 ```bash
 sh install.sh
 ```
-![](images/install.png)
+![](images/ClashOpnsense.jpg)
 
 ## Команда удаления
 
