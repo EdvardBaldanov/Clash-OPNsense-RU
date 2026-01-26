@@ -43,7 +43,7 @@ function handleServiceAction($action) {
     return $return_var === 0 ? $messages[$action][0] : $messages[$action][1];
 }
 
-// 保存配置文件
+// Сохранить файл конфигурации
 function saveConfig($file, $content) {
     if (!is_writable($file)) {
         return "Не удалось сохранить конфигурацию. Убедитесь, что файл доступен для записи.";
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 读取配置文件内容
+// Чтение содержимого файла конфигурации
 $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents($config_file)) : "Файл конфигурации не найден！";
 ?>
 
@@ -102,7 +102,7 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                             <tr>
                                 <td>
                                     <form id="clash-status" class="alert alert-secondary">
-                                        <i class="fa fa-circle-notch fa-spin"></i> Под проверкой...
+                                        <i class="fa fa-circle-notch fa-spin"></i> Проверяется...
                                     </form>
                                 </td>
                             </tr>
@@ -124,13 +124,13 @@ $config_content = file_exists($config_file) ? htmlspecialchars(file_get_contents
                                 <td>
                                     <form method="post" class="form-inline">
                                         <button type="submit" name="action" value="start" class="btn btn-success">
-                                            <i class="fa fa-play"></i> запуск
+                                            <i class="fa fa-play"></i> Запустить
                                         </button>
                                         <button type="submit" name="action" value="stop" class="btn btn-danger">
-                                            <i class="fa fa-stop"></i> остановка
+                                            <i class="fa fa-stop"></i> Остановить
                                         </button>
                                         <button type="submit" name="action" value="restart" class="btn btn-warning">
-                                            <i class="fa fa-refresh"></i> перезапуск
+                                            <i class="fa fa-refresh"></i> Перезапустить
                                         </button>
                                     </form>
                                 </td>
@@ -230,7 +230,7 @@ function refreshLogs() {
         });
 }
 
-// 初始化
+// Инициализация
 document.addEventListener('DOMContentLoaded', () => {
     checkclashStatus();
     refreshLogs();

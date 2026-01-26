@@ -2,7 +2,7 @@
 // status_clash.php
 header('Content-Type: application/json');
 
-// 检查clash进程是否存在
+// Проверьте, существует ли аварийный процесс
 exec("pgrep -x clash", $output, $return_var);
 
 if ($return_var === 0) {

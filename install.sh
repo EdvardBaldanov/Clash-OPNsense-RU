@@ -3,13 +3,13 @@ echo -e ''
 echo -e "\033[32m========Clash for OPNsense Скрипт установки всего пакета прокси-серверов в один клик=========\033[0m"
 echo -e ''
 
-# 定义颜色变量
+# Определите переменную цвета
 GREEN="\033[32m"
 YELLOW="\033[33m"
 RED="\033[31m"
 RESET="\033[0m"
 
-# 定义目录变量
+# Определите переменные каталога
 ROOT="/usr/local"
 BIN_DIR="$ROOT/bin"
 WWW_DIR="$ROOT/www"
@@ -24,7 +24,7 @@ TMP_FILE="/tmp/config.xml.tmp"
 TIMESTAMP=$(date +%F-%H%M%S)
 BACKUP_FILE="/conf/config.xml.bak.$TIMESTAMP"
 
-# 定义日志函数
+# Определите функцию логирования.
 log() {
     local color="$1"
     local message="$2"
@@ -33,9 +33,9 @@ log() {
 
 # Создать каталог
 log "$YELLOW" "Создать каталог..."
-mkdir -p "$CONF_DIR/clash" || log "$RED" "Создание каталога не удалось！"
+mkdir -p "$CONF_DIR/clash" "$CONF_DIR/mosdns" || log "$RED" "Создание каталога не удалось！"
 
-# Копировать файлы
+# Копирование файлов
 log "$YELLOW" "Копирование файлов..."
 log "$YELLOW" "Создать меню..."
 log "$YELLOW" "Служба сборки..."
@@ -49,11 +49,12 @@ cp -f plugins/* "$PLUGINS/" || log "$RED" "plugins Копирование фай
 cp -f actions/* "$ACTIONS/" || log "$RED" "actions Копирование файла не удалось！"
 cp -R -f menu/* "$MENU_DIR/" || log "$RED" "menu Копирование файла не удалось！"
 cp -R -f conf/* "$CONF_DIR/clash/" || log "$RED" "conf Копирование файла не удалось！"
+cp -R -f mosdns/* "$CONF_DIR/mosdns/" || log "$RED" "mosdns Копирование файла не удалось！"
 
-# 新建订阅程序
+# Создать новую программу подписки
 log "$YELLOW" "Добавить подписку..."
 cat>/usr/bin/sub<<EOF
-# 启动clash订阅程序
+# Начните подписку на программу Clash
 bash /usr/local/etc/clash/sub/sub.sh
 EOF
 chmod +x /usr/bin/sub
@@ -64,14 +65,15 @@ if ! pkg info -q bash > /dev/null 2>&1; then
   pkg install -y bash > /dev/null 2>&1
 fi
 
-# Запуск Tun интерфейса
+# Запуск интерфейса TUN
 log "$YELLOW" "запуск clash..."
 service clash restart > /dev/null 2>&1
+service mosdns restart > /dev/null 2>&1
 echo ""
 
 # Резервное копирование файлов конфигурации
 cp "$CONFIG_FILE" "$BACKUP_FILE" || {
-  echo "Резервное копирование конфигурации не удалось, операция прервана.！"
+  echo "Резервное копирование конфигурации не удалось, операция прервана！"
   echo ""
   exit 1
 }
@@ -99,7 +101,7 @@ else
 fi
 echo ""
 
-# Добавить правила брандмауэра（Разрешите подсетям TUN взаимодействовать друг с другом.）
+# Добавить правила брандмауэра. Разрешите подсетям TUN взаимодействовать друг с другом
 log "$YELLOW" "Добавить правила брандмауэра..."
 if grep -q "c0398153-597b-403b-9069-734734b46497" "$CONFIG_FILE"; then
   log "$CYAN" "Если существует правило, запрещающее дублирование имен, игнорируйте его."
@@ -211,12 +213,12 @@ echo ""
 rm -f /var/lib/php/tmp/opnsense_menu_cache.xml
 rm -f /var/lib/php/tmp/opnsense_acl_cache.json
 
-# перезагрузить configd
+# Перезагрузить configd
 log "$YELLOW" "перезагрузить configd..."
 service configd restart > /dev/null 2>&1
 echo ""
 
-# Перезапуск Unbound DNS 
+# Перезапуск Unbound DNS
 log "$YELLOW" "Перезапуск Unbound DNS..."
 configctl unbound restart > /dev/null 2>&1
 echo ""
