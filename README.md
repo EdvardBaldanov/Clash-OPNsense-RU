@@ -7,6 +7,7 @@
 ## Интегрировано:
 
 [Vincent-Loeng大佬魔改Mihomo](https://github.com/Vincent-Loeng/mihomo) 
+
 [MosDNS](https://github.com/IrineSistiana/mosdns) *Я не использую данный сервис и скорее всего в будущем он будет удален.
 
 ## ВНИМАНИЕ
