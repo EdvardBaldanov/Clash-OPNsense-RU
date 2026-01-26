@@ -1,5 +1,5 @@
 ## Clash for OPNsense
-За основу взяты файлы автора https://github.com/Opnwall/Clash-for-OPNsense
+За основу взяты файлы автора Opnwall https://github.com/Opnwall/Clash-for-OPNsense
 
 Инструмент установки Clash на OPNsense, обеспечивая прозрачное проксирование. Включает веб-интерфейс для изменения конфигурации, управления программой и просмотра журналов. Протестировано и работает на OPNsense 25.7.11_2
 
