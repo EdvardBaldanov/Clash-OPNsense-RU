@@ -10,7 +10,9 @@
 
 Инструмент установки Clash на OPNsense, обеспечивает прозрачное проксирование. Включает веб-интерфейс для изменения конфигурации, управления программой и просмотра журналов. Протестировано и работает на OPNsense 25.7.11_2
 
-![](images/ClashOpnsense.jpg)
+![Скриншот окна Clash в OPNsense](images/ClashOpnsense.jpg)
+
+![Скриншот окна Mihomo в OPNsense](images/mihomo.png)
 
 ## Интегрировано:
 
@@ -30,7 +32,7 @@
 ```bash
 sh install.sh
 ```
-![](images/Clash_install.png)
+![Скриншот скрипта установки](images/Clash_install.png)
 
 ## Команда удаления
 
