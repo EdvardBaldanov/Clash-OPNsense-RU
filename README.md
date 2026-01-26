@@ -1,12 +1,13 @@
 ## Clash for OPNsense
 За основу взяты файлы автора https://github.com/Opnwall/Clash-for-OPNsense
+
 Инструмент установки Clash на OPNsense, обеспечивая прозрачное проксирование. Включает веб-интерфейс для изменения конфигурации, управления программой и просмотра журналов. Протестировано и работает на OPNsense 25.7.11_2
 
 ![](images/proxy.png)
 
 ## Интегрировано:
 
-[Vincent-Loeng大佬魔改Mihomo](https://github.com/Vincent-Loeng/mihomo) 
+[Vincent-Loeng大佬魔改Mihomo](https://github.com/Vincent-Loeng/mihomo) (Актуализировано до версии 1.19.19-vincent)
 
 [MosDNS](https://github.com/IrineSistiana/mosdns) *Я не использую данный сервис и скорее всего в будущем он будет удален.
 
