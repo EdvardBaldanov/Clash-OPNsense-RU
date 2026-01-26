@@ -1,4 +1,4 @@
-## Clash for OPNsense
+## Clash for OPNsense. RU-version
 За основу взяты файлы автора Opnwall https://github.com/Opnwall/Clash-for-OPNsense
 
 **## Переведено на Русский:** 
