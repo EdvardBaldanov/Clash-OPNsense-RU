@@ -1,0 +1,86 @@
+<form>
+    <field>
+        <id>mihomo.general.enabled</id>
+        <label>Enable Mihomo</label>
+        <type>checkbox</type>
+        <help>Enable Mihomo proxy service and automatic startup.</help>
+    </field>
+    <field>
+        <id>mihomo.general.tun_mode</id>
+        <label>TUN Transport Mode</label>
+        <type>dropdown</type>
+        <help>Use hev-socks5-tunnel for full TCP+UDP TUN on FreeBSD, or switch to native once MetaCubeX adds FreeBSD sing-tun support.</help>
+    </field>
+    <field>
+        <id>mihomo.general.tun_device</id>
+        <label>TUN Interface Name</label>
+        <type>text</type>
+        <help>FreeBSD TUN device name (default: tun_3000). Assign this interface in Interfaces -> Assignments.</help>
+    </field>
+    <field>
+        <id>mihomo.general.tun_address</id>
+        <label>TUN IPv4 Address</label>
+        <type>text</type>
+        <help>IPv4 address for the TUN interface (default: 10.198.0.1). Must not overlap with 198.18.0.0/15 if fake-ip is enabled.</help>
+    </field>
+    <field>
+        <id>mihomo.general.tun_netmask</id>
+        <label>TUN Prefix Length</label>
+        <type>text</type>
+        <help>CIDR prefix length for the TUN interface (default: 30).</help>
+    </field>
+    <field>
+        <id>mihomo.general.tun_mtu</id>
+        <label>TUN MTU</label>
+        <type>text</type>
+        <help>Interface MTU (recommended: 1500, or 1492 for PPPoE links).</help>
+    </field>
+    <field>
+        <id>mihomo.general.mixed_port</id>
+        <label>Mixed Proxy Port (HTTP + SOCKS5)</label>
+        <type>text</type>
+        <help>Local mixed HTTP/SOCKS5 port (default: 7890). Automatically synchronized to config.yaml and tun2socks.yml.</help>
+    </field>
+    <field>
+        <id>mihomo.general.dns_enable</id>
+        <label>Enable Mihomo DNS</label>
+        <type>checkbox</type>
+        <help>Run Mihomo DNS listener on 127.0.0.1 for Unbound forwarding.</help>
+    </field>
+    <field>
+        <id>mihomo.general.dns_port</id>
+        <label>Mihomo DNS Port</label>
+        <type>text</type>
+        <help>Local port for Mihomo DNS listener (default: 5353). Synchronized to dns.listen in config.yaml.</help>
+    </field>
+    <field>
+        <id>mihomo.general.unbound_forward</id>
+        <label>Forward Unbound DNS to Mihomo</label>
+        <type>checkbox</type>
+        <help>Automatically manage /usr/local/etc/unbound.opnsense.d/mihomo_forward.conf on service start/stop (validated via configctl unbound check).</help>
+    </field>
+    <field>
+        <id>mihomo.general.controller_listen</id>
+        <label>External Controller Address</label>
+        <type>text</type>
+        <help>REST API and Dashboard listen address (default: 0.0.0.0:9090).</help>
+    </field>
+    <field>
+        <id>mihomo.general.secret</id>
+        <label>Controller API Secret</label>
+        <type>text</type>
+        <help>Leave empty to auto-generate a random 32-character hex secret.</help>
+    </field>
+    <field>
+        <id>mihomo.general.external_ui_url</id>
+        <label>Dashboard UI Download URL</label>
+        <type>text</type>
+        <help>URL for automatic Dashboard download/update by Mihomo (Zashboard or Metacubexd).</help>
+    </field>
+    <field>
+        <id>mihomo.general.log_level</id>
+        <label>Log Level</label>
+        <type>dropdown</type>
+        <help>Use warning or error for normal operation to reduce disk writes.</help>
+    </field>
+</form>

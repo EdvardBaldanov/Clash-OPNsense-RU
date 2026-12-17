@@ -1,0 +1,3 @@
+Modern OPNsense MVC plugin for MetaCubeX/mihomo with Unbound DNS integration
+and FreeBSD TCP+UDP TUN support via hev-socks5-tunnel (with seamless migration
+option to native Mihomo TUN).

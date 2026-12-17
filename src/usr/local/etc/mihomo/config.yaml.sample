@@ -1,0 +1,108 @@
+# Starter RU configuration for OPNsense os-mihomo (MetaCubeX/mihomo v1.19.35+)
+# System keys (mixed-port, dns.listen, external-controller, secret, tun.enable)
+# are automatically synchronized from VPN -> Mihomo -> Settings.
+
+mixed-port: 7890
+allow-lan: false
+bind-address: '127.0.0.1'
+mode: rule
+log-level: warning
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+
+external-controller: '0.0.0.0:9090'
+external-ui: /usr/local/etc/mihomo/ui
+external-ui-url: 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip'
+secret: ''
+
+profile:
+  store-selected: true
+  store-fake-ip: false
+
+# TUN section is disabled by default while using hev-socks5-tunnel on FreeBSD.
+# Switching tun_mode to "native" in Settings will automatically enable this block.
+tun:
+  enable: false
+  device: tun_3000
+  mtu: 1500
+  stack: system
+  auto-route: false
+  strict-route: false
+  auto-detect-interface: true
+
+# DNS works as upstream for OPNsense Unbound (Unbound :53 -> Mihomo 127.0.0.1:5353).
+# Default enhanced-mode is redir-host (safe with Unbound DNSSEC and caching).
+dns:
+  enable: true
+  listen: 127.0.0.1:5353
+  ipv6: false
+  enhanced-mode: redir-host
+  default-nameserver:
+    - 77.88.8.8
+    - 1.1.1.1
+  direct-nameserver:
+    - 77.88.8.8
+    - 77.88.8.1
+  proxy-server-nameserver:
+    - 77.88.8.8
+    - https://1.1.1.1/dns-query
+  nameserver:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+  nameserver-policy:
+    '+.ru': 77.88.8.8
+    '+.рф': 77.88.8.8
+    '+.su': 77.88.8.8
+
+sniffer:
+  enable: true
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - '+.lan'
+    - '+.local'
+    - '+.push.apple.com'
+
+# Native Mihomo subscriptions: supports Clash YAML and Base64/plain VLESS/VMess/Hy2/TUIC/SS/Trojan!
+proxy-providers:
+  main_sub:
+    type: http
+    url: 'https://example.com/your-subscription-url'
+    path: ./proxy_providers/main_sub.yaml
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - AUTO
+      - DIRECT
+    use:
+      - main_sub
+
+  - name: AUTO
+    type: url-test
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    use:
+      - main_sub
+
+rules:
+  - GEOIP,LAN,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,ru,DIRECT
+  - DOMAIN-SUFFIX,su,DIRECT
+  - DOMAIN-SUFFIX,xn--p1ai,DIRECT
+  - GEOIP,RU,DIRECT
+  - MATCH,PROXY

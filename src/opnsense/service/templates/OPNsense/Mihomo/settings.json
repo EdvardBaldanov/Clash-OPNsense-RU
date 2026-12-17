@@ -1,0 +1,16 @@
+{
+  "enabled": {{ 'true' if (helpers.exists('OPNsense.Mihomo.general.enabled') and OPNsense.Mihomo.general.enabled == '1') else 'false' }},
+  "tun_mode": {{ (OPNsense.Mihomo.general.tun_mode|default('tun2socks'))|tojson }},
+  "tun_device": {{ (OPNsense.Mihomo.general.tun_device|default('tun_3000'))|tojson }},
+  "tun_address": {{ (OPNsense.Mihomo.general.tun_address|default('10.198.0.1'))|tojson }},
+  "tun_netmask": {{ (OPNsense.Mihomo.general.tun_netmask|default('30'))|int }},
+  "tun_mtu": {{ (OPNsense.Mihomo.general.tun_mtu|default('1500'))|int }},
+  "mixed_port": {{ (OPNsense.Mihomo.general.mixed_port|default('7890'))|int }},
+  "dns_enable": {{ 'true' if (OPNsense.Mihomo.general.dns_enable|default('1') == '1') else 'false' }},
+  "dns_port": {{ (OPNsense.Mihomo.general.dns_port|default('5353'))|int }},
+  "unbound_forward": {{ 'true' if (OPNsense.Mihomo.general.unbound_forward|default('1') == '1') else 'false' }},
+  "controller_listen": {{ (OPNsense.Mihomo.general.controller_listen|default('0.0.0.0:9090'))|tojson }},
+  "secret": {{ (OPNsense.Mihomo.general.secret|default(''))|tojson }},
+  "external_ui_url": {{ (OPNsense.Mihomo.general.external_ui_url|default('https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip'))|tojson }},
+  "log_level": {{ (OPNsense.Mihomo.general.log_level|default('warning'))|tojson }}
+}

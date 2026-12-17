@@ -1,0 +1,64 @@
+#!/bin/sh
+
+# PROVIDE: mihomo
+# REQUIRE: NETWORKING SERVERS
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="mihomo"
+rcvar="mihomo_enable"
+
+load_rc_config $name
+: ${mihomo_enable:="NO"}
+
+pidfile="/var/run/${name}.pid"
+logfile="/var/log/${name}.log"
+command="/usr/sbin/daemon"
+command_args="-P ${pidfile} -r -f -o ${logfile} -t ${name} /usr/local/bin/mihomo -d /usr/local/etc/mihomo"
+
+start_precmd="mihomo_prestart"
+start_postcmd="mihomo_poststart"
+stop_postcmd="mihomo_poststop"
+
+mihomo_prestart()
+{
+    if [ ! -x /usr/local/bin/mihomo ]; then
+        echo "Mihomo binary not found at /usr/local/bin/mihomo"
+        return 1
+    fi
+    /usr/local/opnsense/scripts/OPNsense/Mihomo/mihomo_ctl.py sync >/dev/null 2>&1 || true
+}
+
+mihomo_poststart()
+{
+    # Wait briefly for Mihomo listeners (SOCKS5 + DNS) to come up
+    i=0
+    while [ $i -lt 10 ]; do
+        if pgrep -x mihomo >/dev/null 2>&1; then
+            break
+        fi
+        sleep 1
+        i=$((i + 1))
+    done
+
+    # Start TUN companion tunnel if enabled
+    if [ -x /usr/local/etc/rc.d/mihomo_tun ]; then
+        /usr/local/etc/rc.d/mihomo_tun restart >/dev/null 2>&1 || true
+    fi
+
+    # Enable Unbound forwarding drop-in only after Mihomo is running
+    /usr/local/opnsense/scripts/OPNsense/Mihomo/mihomo_ctl.py unbound-enable >/dev/null 2>&1 || true
+}
+
+mihomo_poststop()
+{
+    # Always remove Unbound forwarding drop-in so DNS stays operational when Mihomo stops
+    /usr/local/opnsense/scripts/OPNsense/Mihomo/mihomo_ctl.py unbound-disable >/dev/null 2>&1 || true
+
+    if [ -x /usr/local/etc/rc.d/mihomo_tun ]; then
+        /usr/local/etc/rc.d/mihomo_tun onestop >/dev/null 2>&1 || true
+    fi
+}
+
+run_rc_command "$1"

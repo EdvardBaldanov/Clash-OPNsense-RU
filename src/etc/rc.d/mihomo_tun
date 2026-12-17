@@ -1,0 +1,65 @@
+#!/bin/sh
+
+# PROVIDE: mihomo_tun
+# REQUIRE: mihomo
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="mihomo_tun"
+rcvar="mihomo_tun_enable"
+
+load_rc_config $name
+: ${mihomo_tun_enable:="NO"}
+: ${mihomo_tun_device:="tun_3000"}
+: ${mihomo_tun_address:="10.198.0.1"}
+: ${mihomo_tun_netmask:="30"}
+: ${mihomo_tun_mtu:="1500"}
+: ${mihomo_mixed_port:="7890"}
+
+pidfile="/var/run/${name}.pid"
+logfile="/var/log/${name}.log"
+command="/usr/sbin/daemon"
+
+if [ -x /usr/local/bin/hev-socks5-tunnel ]; then
+    command_args="-P ${pidfile} -r -f -o ${logfile} -t ${name} /usr/local/bin/hev-socks5-tunnel /usr/local/etc/mihomo/tun2socks.yml"
+elif [ -x /usr/local/bin/tun2socks ]; then
+    command_args="-P ${pidfile} -r -f -o ${logfile} -t ${name} /usr/local/bin/tun2socks -device tun://${mihomo_tun_device} -proxy socks5://127.0.0.1:${mihomo_mixed_port} -mtu ${mihomo_tun_mtu}"
+fi
+
+start_precmd="mihomo_tun_prestart"
+start_postcmd="mihomo_tun_poststart"
+
+mihomo_tun_prestart()
+{
+    if [ ! -x /usr/local/bin/hev-socks5-tunnel ] && [ ! -x /usr/local/bin/tun2socks ]; then
+        echo "Neither hev-socks5-tunnel nor tun2socks found in /usr/local/bin"
+        return 1
+    fi
+}
+
+mihomo_tun_poststart()
+{
+    # Compute peer IPv4 (last octet + 1) for FreeBSD POINTOPOINT tun interface
+    _base="${mihomo_tun_address%.*}"
+    _last="${mihomo_tun_address##*.}"
+    _peer="${_base}.$((_last + 1))"
+
+    # Wait for the FreeBSD TUN interface to appear, then assign POINTOPOINT IP/MTU and reload pf/routes
+    i=0
+    while [ $i -lt 10 ]; do
+        if ifconfig "${mihomo_tun_device}" >/dev/null 2>&1; then
+            ifconfig "${mihomo_tun_device}" inet "${mihomo_tun_address}" "${_peer}" netmask 255.255.255.255 mtu "${mihomo_tun_mtu}" up >/dev/null 2>&1 || true
+            # Re-apply OPNsense routes & filter rules so assigned TUN interface is active after reboot
+            if command -v configctl >/dev/null 2>&1; then
+                configctl interface routes configure >/dev/null 2>&1 || true
+                configctl filter reload >/dev/null 2>&1 || true
+            fi
+            break
+        fi
+        sleep 1
+        i=$((i + 1))
+    done
+}
+
+run_rc_command "$1"

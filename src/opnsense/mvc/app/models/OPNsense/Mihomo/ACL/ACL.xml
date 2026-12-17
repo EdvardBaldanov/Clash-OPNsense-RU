@@ -1,0 +1,9 @@
+<acl>
+    <page-vpn-mihomo>
+        <name>VPN: Mihomo</name>
+        <patterns>
+            <pattern>ui/mihomo/*</pattern>
+            <pattern>api/mihomo/*</pattern>
+        </patterns>
+    </page-vpn-mihomo>
+</acl>

@@ -1,0 +1,89 @@
+<model>
+    <mount>//OPNsense/Mihomo</mount>
+    <version>1.0.0</version>
+    <description>Mihomo transparent proxy configuration</description>
+    <items>
+        <general>
+            <enabled type="BooleanField">
+                <default>0</default>
+                <Required>Y</Required>
+            </enabled>
+            <tun_mode type="OptionField">
+                <default>tun2socks</default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <tun2socks>TUN via hev-socks5-tunnel (TCP+UDP)</tun2socks>
+                    <native>Native Mihomo TUN (future FreeBSD support)</native>
+                    <off>Disabled (SOCKS5/HTTP proxy only)</off>
+                </OptionValues>
+            </tun_mode>
+            <tun_device type="TextField">
+                <default>tun_3000</default>
+                <Required>Y</Required>
+                <mask>/^[a-zA-Z0-9_]{3,15}$/</mask>
+                <ValidationMessage>Interface name must be 3-15 alphanumeric or underscore characters.</ValidationMessage>
+            </tun_device>
+            <tun_address type="NetworkField">
+                <default>10.198.0.1</default>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <AddressFamily>ipv4</AddressFamily>
+                <Required>Y</Required>
+            </tun_address>
+            <tun_netmask type="IntegerField">
+                <default>30</default>
+                <MinimumValue>16</MinimumValue>
+                <MaximumValue>30</MaximumValue>
+                <Required>Y</Required>
+            </tun_netmask>
+            <tun_mtu type="IntegerField">
+                <default>1500</default>
+                <MinimumValue>1280</MinimumValue>
+                <MaximumValue>9000</MaximumValue>
+                <Required>Y</Required>
+            </tun_mtu>
+            <mixed_port type="PortField">
+                <default>7890</default>
+                <Required>Y</Required>
+            </mixed_port>
+            <dns_enable type="BooleanField">
+                <default>1</default>
+                <Required>Y</Required>
+            </dns_enable>
+            <dns_port type="PortField">
+                <default>5353</default>
+                <Required>Y</Required>
+            </dns_port>
+            <unbound_forward type="BooleanField">
+                <default>1</default>
+                <Required>Y</Required>
+            </unbound_forward>
+            <controller_listen type="TextField">
+                <default>0.0.0.0:9090</default>
+                <Required>Y</Required>
+                <mask>/^[a-zA-Z0-9\.\:\[\]]+:[0-9]{1,5}$/</mask>
+                <ValidationMessage>Expected host:port format, e.g. 0.0.0.0:9090 or 127.0.0.1:9090.</ValidationMessage>
+            </controller_listen>
+            <secret type="TextField">
+                <default></default>
+                <Required>N</Required>
+                <mask>/^[a-zA-Z0-9_\-\.\!\@\#\$\%\^\&amp;\*]{0,128}$/</mask>
+                <ValidationMessage>Secret may contain up to 128 safe ASCII characters.</ValidationMessage>
+            </secret>
+            <external_ui_url type="UrlField">
+                <default>https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip</default>
+                <Required>N</Required>
+            </external_ui_url>
+            <log_level type="OptionField">
+                <default>warning</default>
+                <Required>Y</Required>
+                <OptionValues>
+                    <silent>silent</silent>
+                    <error>error</error>
+                    <warning>warning</warning>
+                    <info>info</info>
+                    <debug>debug</debug>
+                </OptionValues>
+            </log_level>
+        </general>
+    </items>
+</model>

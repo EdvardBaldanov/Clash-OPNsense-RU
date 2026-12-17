@@ -1,233 +1,134 @@
-#!/bin/bash
-echo -e ''
-echo -e "\033[32m========Clash for OPNsense Скрипт установки всего пакета прокси-серверов в один клик=========\033[0m"
-echo -e ''
+#!/bin/sh
+# os-mihomo installer for OPNsense 25.x / 26.x (FreeBSD amd64 / arm64)
+set -eu
 
-# Определите переменную цвета
+MIHOMO_VERSION="${MIHOMO_VERSION:-v1.19.35}"
+HEV_VERSION="${HEV_VERSION:-latest}"
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
 GREEN="\033[32m"
 YELLOW="\033[33m"
 RED="\033[31m"
 RESET="\033[0m"
 
-# Определите переменные каталога
-ROOT="/usr/local"
-BIN_DIR="$ROOT/bin"
-WWW_DIR="$ROOT/www"
-CONF_DIR="$ROOT/etc"
-MENU_DIR="$ROOT/opnsense/mvc/app/models/OPNsense"
-RC_DIR="$ROOT/etc/rc.d"
-PLUGINS="$ROOT/etc/inc/plugins.inc.d"
-ACTIONS="$ROOT/opnsense/service/conf/actions.d"
-RC_CONF="/etc/rc.conf.d/"
-CONFIG_FILE="/conf/config.xml"
-TMP_FILE="/tmp/config.xml.tmp"
-TIMESTAMP=$(date +%F-%H%M%S)
-BACKUP_FILE="/conf/config.xml.bak.$TIMESTAMP"
-
-# Определите функцию логирования.
 log() {
-    local color="$1"
-    local message="$2"
-    echo -e "${color}${message}${RESET}"
+    printf "%b%s%b\n" "$1" "$2" "$RESET"
 }
 
-# Создать каталог
-log "$YELLOW" "Создать каталог..."
-mkdir -p "$CONF_DIR/clash" "$CONF_DIR/mosdns" || log "$RED" "Создание каталога не удалось！"
-
-# Копирование файлов
-log "$YELLOW" "Копирование файлов..."
-log "$YELLOW" "Создать меню..."
-log "$YELLOW" "Служба сборки..."
-log "$YELLOW" "Добавить разрешения..."
-chmod +x ./bin/* ./rc.d/*
-cp -f bin/* "$BIN_DIR/" || log "$RED" "bin Копирование файла не удалось！"
-cp -f www/* "$WWW_DIR/" || log "$RED" "www Копирование файла не удалось！"
-cp -f rc.d/* "$RC_DIR/" || log "$RED" "rc.d Копирование файла не удалось！"
-cp -f rc.conf/* "$RC_CONF/" || log "$RED" "rc.conf Копирование файла не удалось！"
-cp -f plugins/* "$PLUGINS/" || log "$RED" "plugins Копирование файла не удалось！"
-cp -f actions/* "$ACTIONS/" || log "$RED" "actions Копирование файла не удалось！"
-cp -R -f menu/* "$MENU_DIR/" || log "$RED" "menu Копирование файла не удалось！"
-cp -R -f conf/* "$CONF_DIR/clash/" || log "$RED" "conf Копирование файла не удалось！"
-cp -R -f mosdns/* "$CONF_DIR/mosdns/" || log "$RED" "mosdns Копирование файла не удалось！"
-
-# Создать новую программу подписки
-log "$YELLOW" "Добавить подписку..."
-cat>/usr/bin/sub<<EOF
-# Начните подписку на программу Clash
-bash /usr/local/etc/clash/sub/sub.sh
-EOF
-chmod +x /usr/bin/sub
-
-# Установка bash
-log "$GREEN" "Установка bash..."
-if ! pkg info -q bash > /dev/null 2>&1; then
-  pkg install -y bash > /dev/null 2>&1
+if [ "$(id -u)" -ne 0 ]; then
+    log "$RED" "Please run install.sh as root."
+    exit 1
 fi
 
-# Запуск интерфейса TUN
-log "$YELLOW" "запуск clash..."
-service clash restart > /dev/null 2>&1
-service mosdns restart > /dev/null 2>&1
-echo ""
+ARCH=$(uname -m)
+case "$ARCH" in
+    amd64|x86_64)
+        MIHOMO_ASSET="mihomo-freebsd-amd64-compatible-${MIHOMO_VERSION}.gz"
+        TUN_TYPE="hev"
+        ;;
+    arm64|aarch64)
+        MIHOMO_ASSET="mihomo-freebsd-arm64-${MIHOMO_VERSION}.gz"
+        TUN_TYPE="xjasonlyu"
+        ;;
+    *)
+        log "$RED" "Unsupported architecture: $ARCH (supported: amd64, arm64)"
+        exit 1
+        ;;
+esac
 
-# Резервное копирование файлов конфигурации
-cp "$CONFIG_FILE" "$BACKUP_FILE" || {
-  echo "Резервное копирование конфигурации не удалось, операция прервана！"
-  echo ""
-  exit 1
-}
+log "$GREEN" "=== Installing os-mihomo plugin for OPNsense (${ARCH}) ==="
 
-# Добавить интерфейс настройки TUN
-log "$YELLOW" "добавить tun_3000 интерфейс..."
-if grep -q "<if>tun_3000</if>" "$CONFIG_FILE"; then
-  log "$CYAN" "Если интерфейс с таким же именем уже существует, проигнорируйте его."
+# 1. Copy plugin MVC, templates, actions, scripts, rc.d, plugins.inc.d
+log "$YELLOW" "[1/5] Copying plugin files into /usr/local..."
+mkdir -p /usr/local/etc/mihomo /usr/local/etc/unbound.opnsense.d /usr/local/opnsense
+cp -R "${SCRIPT_DIR}/src/etc/"* /usr/local/etc/
+cp -R "${SCRIPT_DIR}/src/opnsense/"* /usr/local/opnsense/
+cp -f "${SCRIPT_DIR}/src/usr/local/etc/mihomo/config.yaml.sample" /usr/local/etc/mihomo/config.yaml.sample
+
+chmod 755 /usr/local/etc/rc.d/mihomo /usr/local/etc/rc.d/mihomo_tun
+chmod 755 /usr/local/opnsense/scripts/OPNsense/Mihomo/mihomo_ctl.py
+
+# Initialize config.yaml with random secret on first install
+if [ ! -f /usr/local/etc/mihomo/config.yaml ]; then
+    cp /usr/local/etc/mihomo/config.yaml.sample /usr/local/etc/mihomo/config.yaml
+    RAND_SECRET=$(openssl rand -hex 16 2>/dev/null || echo "change-me-now")
+    sed -i '' "s/^secret: ''/secret: '${RAND_SECRET}'/" /usr/local/etc/mihomo/config.yaml
+    chmod 600 /usr/local/etc/mihomo/config.yaml
+    log "$GREEN" "Created initial /usr/local/etc/mihomo/config.yaml with auto-generated API secret."
+fi
+
+# 2. Download official MetaCubeX/mihomo FreeBSD binary
+log "$YELLOW" "[2/5] Downloading MetaCubeX/mihomo ${MIHOMO_VERSION} (${MIHOMO_ASSET})..."
+TMP_DIR=$(mktemp -d /tmp/os-mihomo-install.XXXXXX)
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+MIHOMO_URL="https://github.com/MetaCubeX/mihomo/releases/download/${MIHOMO_VERSION}/${MIHOMO_ASSET}"
+curl -fsSL --retry 3 -o "${TMP_DIR}/mihomo.gz" "$MIHOMO_URL"
+
+# Verify SHA256 against GitHub Releases API digest when available
+EXPECTED_SHA=$(curl -fsSL "https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/${MIHOMO_VERSION}" 2>/dev/null \
+    | /usr/local/bin/python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+target = sys.argv[1]
+for a in data.get("assets", []):
+    if a.get("name") == target:
+        d = a.get("digest") or ""
+        if d.startswith("sha256:"):
+            print(d.split(":", 1)[1].strip().lower())
+            break
+' "$MIHOMO_ASSET" 2>/dev/null || true)
+
+if [ -n "$EXPECTED_SHA" ]; then
+    ACTUAL_SHA=$(sha256 -q "${TMP_DIR}/mihomo.gz" 2>/dev/null || sha256sum "${TMP_DIR}/mihomo.gz" | awk '{print $1}')
+    if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+        log "$RED" "SHA256 verification failed for ${MIHOMO_ASSET}! Expected ${EXPECTED_SHA}, got ${ACTUAL_SHA}"
+        exit 1
+    fi
+    log "$GREEN" "SHA256 verified: ${ACTUAL_SHA}"
+fi
+
+gunzip -c "${TMP_DIR}/mihomo.gz" > "${TMP_DIR}/mihomo"
+chmod 755 "${TMP_DIR}/mihomo"
+"${TMP_DIR}/mihomo" -v >/dev/null
+mv -f "${TMP_DIR}/mihomo" /usr/local/bin/mihomo
+log "$GREEN" "Installed /usr/local/bin/mihomo ($(/usr/local/bin/mihomo -v | head -n 1))"
+
+# 3. Download TUN companion binary (hev-socks5-tunnel on amd64, tun2socks on arm64)
+log "$YELLOW" "[3/5] Installing FreeBSD TUN companion (${TUN_TYPE})..."
+if [ "$TUN_TYPE" = "hev" ]; then
+    HEV_URL="https://github.com/heiher/hev-socks5-tunnel/releases/latest/download/hev-socks5-tunnel-freebsd-x86_64"
+    curl -fsSL --retry 3 -o "${TMP_DIR}/hev-socks5-tunnel" "$HEV_URL"
+    chmod 755 "${TMP_DIR}/hev-socks5-tunnel"
+    mv -f "${TMP_DIR}/hev-socks5-tunnel" /usr/local/bin/hev-socks5-tunnel
+    log "$GREEN" "Installed /usr/local/bin/hev-socks5-tunnel"
 else
-  awk '
-  BEGIN { inserted = 0 }
-  {
-    print
-    if ($0 ~ /<\/lo0>/ && inserted == 0) {
-      print "    <opt10>"
-      print "      <if>tun_3000</if>"
-      print "      <descr>TUN</descr>"
-      print "      <enable>1</enable>"
-      print "    </opt10>"
-      inserted = 1
-    }
-  }
-  ' "$CONFIG_FILE" > "$TMP_FILE" && mv "$TMP_FILE" "$CONFIG_FILE"
-  echo "Добавление интерфейса завершено"
+    T2S_URL="https://github.com/xjasonlyu/tun2socks/releases/latest/download/tun2socks-freebsd-arm64.zip"
+    curl -fsSL --retry 3 -o "${TMP_DIR}/tun2socks.zip" "$T2S_URL"
+    unzip -q -o "${TMP_DIR}/tun2socks.zip" -d "${TMP_DIR}/t2s"
+    T2S_BIN=$(find "${TMP_DIR}/t2s" -type f -name 'tun2socks*' | head -n 1)
+    chmod 755 "$T2S_BIN"
+    mv -f "$T2S_BIN" /usr/local/bin/tun2socks
+    log "$GREEN" "Installed /usr/local/bin/tun2socks"
 fi
-echo ""
 
-# Добавить правила брандмауэра. Разрешите подсетям TUN взаимодействовать друг с другом
-log "$YELLOW" "Добавить правила брандмауэра..."
-if grep -q "c0398153-597b-403b-9069-734734b46497" "$CONFIG_FILE"; then
-  log "$CYAN" "Если существует правило, запрещающее дублирование имен, игнорируйте его."
-else
-  awk '
-  /<filter>/ {
-    print
-    print "    <rule uuid=\"c0398153-597b-403b-9069-734734b46497\">"
-    print "      <type>pass</type>"
-    print "      <interface>opt10</interface>"
-    print "      <ipprotocol>inet</ipprotocol>"
-    print "      <statetype>keep state</statetype>"
-    print "      <direction>in</direction>"
-    print "      <quick>1</quick>"
-    print "      <source>"
-    print "        <network>opt10</network>"
-    print "      </source>"
-    print "      <destination>"
-    print "        <network>opt10</network>"
-    print "      </destination>"
-    print "    </rule>"
-    next
-  }
-  { print }
-  ' "$CONFIG_FILE" > "$TMP_FILE" && mv "$TMP_FILE" "$CONFIG_FILE"
-  echo "Добавление правила завершено"
+# 4. Ensure PyYAML is available for config.yaml key sync (optional, script has fallback)
+log "$YELLOW" "[4/5] Checking Python YAML support..."
+if ! /usr/local/bin/python3 -c "import yaml" >/dev/null 2>&1; then
+    PY_PREFIX=$(/usr/local/bin/python3 -c 'import sys; print(f"py{sys.version_info.major}{sys.version_info.minor}")' 2>/dev/null || echo "py311")
+    ASSUME_ALWAYS_YES=yes pkg install -y "${PY_PREFIX}-pyyaml" >/dev/null 2>&1 || \
+        ASSUME_ALWAYS_YES=yes pkg install -y "${PY_PREFIX}-yaml" >/dev/null 2>&1 || true
 fi
-  echo ""
 
-# Измените порт Unbound на 5355
-sleep 1
-log "$YELLOW" "Изменить несвязанный порт..."
+# 5. Refresh OPNsense caches and reload configd/templates
+log "$YELLOW" "[5/5] Reloading OPNsense menu, ACL, and configd..."
+rm -f /var/lib/php/tmp/opnsense_menu_cache.xml \
+      /var/lib/php/tmp/opnsense_acl_cache.json \
+      /tmp/opnsense_menu_cache.xml \
+      /tmp/opnsense_acl_cache.json
 
-PORT_OK=$(awk '
-BEGIN {
-  in_unbound = 0
-  in_general = 0
-}
-/<unboundplus[^>]*>/ { in_unbound = 1 }
-/<\/unboundplus>/ { in_unbound = 0 }
-{
-  if (in_unbound && /<general>/) {
-    in_general = 1
-  }
-  if (in_unbound && /<\/general>/) {
-    in_general = 0
-  }
-  if (in_unbound && in_general && /<port>5355<\/port>/) {
-    print "yes"
-    exit
-  }
-}
-' "$CONFIG_FILE")
+service configd restart >/dev/null 2>&1 || true
+configctl template reload OPNsense/Mihomo >/dev/null 2>&1 || true
 
-if [ "$PORT_OK" = "yes" ]; then
-  echo "Порт уже равен 5355, пропустите этот шаг."
-else
-  awk '
-  BEGIN {
-    in_unbound = 0
-    in_general = 0
-    port_handled = 0
-  }
-  {
-    if ($0 ~ /<unboundplus[^>]*>/) {
-      in_unbound = 1
-    }
-    if ($0 ~ /<\/unboundplus>/) {
-      in_unbound = 0
-    }
-
-    if (in_unbound && $0 ~ /<general>/) {
-      in_general = 1
-      print
-      next
-    }
-
-    if (in_unbound && in_general && $0 ~ /<\/general>/) {
-      if (port_handled == 0) {
-        print "        <port>5355</port>"
-        port_handled = 1
-      }
-      in_general = 0
-      print
-      next
-    }
-
-    if (in_unbound && in_general && $0 ~ /<port>.*<\/port>/ && port_handled == 0) {
-      sub(/<port>.*<\/port>/, "<port>5355</port>")
-      port_handled = 1
-      print
-      next
-    }
-
-    print
-  }
-  ' "$CONFIG_FILE" > "$TMP_FILE"
-
-  if [ -s "$TMP_FILE" ]; then
-    mv "$TMP_FILE" "$CONFIG_FILE"
-    echo "Порт настроен на 5355"
-  else
-    log "$RED" "Внесение изменений не удалось, пожалуйста, проверьте файл конфигурации."
-  fi
-fi
-echo ""
-
-# Удалить кеш меню
-rm -f /var/lib/php/tmp/opnsense_menu_cache.xml
-rm -f /var/lib/php/tmp/opnsense_acl_cache.json
-
-# Перезагрузить configd
-log "$YELLOW" "перезагрузить configd..."
-service configd restart > /dev/null 2>&1
-echo ""
-
-# Перезапуск Unbound DNS
-log "$YELLOW" "Перезапуск Unbound DNS..."
-configctl unbound restart > /dev/null 2>&1
-echo ""
-
-# Перезагрузить правила брандмауэра
-log "$YELLOW" "Перезагрузить правила брандмауэра..."
-configctl filter reload > /dev/null 2>&1
-echo ""
-
-# Подсказка о завершении
-log "$GREEN" "Установка завершена, пожалуйста, перейдите по ссылке. VPN > Proxy Suite. Настройте систему. Для получения подробной информации о процессе настройки обратитесь к руководству по настройке."
-echo ""
+log "$GREEN" "Installation complete! Open OPNsense Web UI -> VPN -> Mihomo."
+log "$YELLOW" "Note: /conf/config.xml was NOT modified. Follow the Setup Guide tab to assign tun_3000 and PBR rules."

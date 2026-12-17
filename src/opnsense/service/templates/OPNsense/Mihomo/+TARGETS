@@ -1,0 +1,4 @@
+mihomo_rc.conf:/etc/rc.conf.d/mihomo
+mihomo_tun_rc.conf:/etc/rc.conf.d/mihomo_tun
+tun2socks.yml:/usr/local/etc/mihomo/tun2socks.yml
+settings.json:/usr/local/etc/mihomo/settings.json
